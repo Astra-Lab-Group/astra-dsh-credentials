@@ -6,7 +6,7 @@
     "synced": "0.2.2-rc.3",
     "compat": ">=0.2.2-rc.3 <=0.2.2-rc.5"
   },
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
