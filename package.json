@@ -1,0 +1,64 @@
+{
+  "name": "astra-dsh-credentials",
+  "description": "Abstract credential seam (ctx.credentials): settings carry references to secrets, providers own the values",
+  "upstream": {
+    "package": "@deepseek-ai/dsh-credentials",
+    "synced": "0.2.2-rc.3",
+    "compat": ">=0.2.2-rc.3 <=0.2.2-rc.5"
+  },
+  "version": "0.1.0-alpha.1",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Astra-Lab-Group/astra-dsh-credentials.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Astra-Lab-Group/astra-dsh-credentials/issues"
+  },
+  "homepage": "https://github.com/Astra-Lab-Group/astra-dsh-credentials#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

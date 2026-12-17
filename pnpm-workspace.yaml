@@ -1,0 +1,7 @@
+# pnpm dependency-build policy: pnpm refuses to run a dependency install
+# script unless it is approved by name. esbuild is permitted because its
+# postinstall fetches the platform binary that vitest runs on.
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude: []
