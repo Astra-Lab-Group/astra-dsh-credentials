@@ -52,7 +52,8 @@
     "@deepseek-ai/cordis": "^4.1.0"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "0.2.2-rc.3"
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
+    "@astra-lab-group/astra-dsh-credential-vault": "file:../astra-dsh-credential-vault"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
