@@ -116,7 +116,7 @@ export function credentialKeyId(key: CredentialKey): string {
 }
 
 /** One resolved credential value and the source layer that supplied it. */
-export type ResolvedCredential = import('@astra-lab-group/astra-dsh-credential-vault').ResolvedSecret
+export type ResolvedCredential = import('@astra-lab-group/astra-dsh-vault').ResolvedSecret
 
 /** Presence and writability facts for one record, safe for configuration UIs — never the value. */
 export interface CredentialRecordInfo {
