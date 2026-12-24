@@ -4,6 +4,14 @@ All notable changes to this package are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.0-alpha.3] — 2026-12-25
+
+### Changed
+
+- The vault-backend contract is now re-exported from
+  `@astra-lab-group/astra-dsh-vault` instead of being declared here, so the
+  keyring and this package share one declaration of `VaultBackend`.
+
 ## [0.1.0-alpha.2] — 2026-12-18
 
 ### Changed
