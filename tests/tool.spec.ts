@@ -11,6 +11,11 @@ import { MemoryVaultBackend } from './memory.ts'
  * domain rather than the harness keyring.
  */
 
+/** Seed names are what a consumer uses; the medium holds them namespaced. */
+function agentSeed(seed: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(seed).map(([k, v]) => [`agent:${k}`, v]))
+}
+
 interface RegisteredTool {
   name: string
   description: string
@@ -21,7 +26,7 @@ interface RegisteredTool {
 /** Boot a domain over the in-memory backend. */
 async function boot(seed: Record<string, string> = {}): Promise<CredentialService> {
   const hub = new VaultHub()
-  hub.register({ name: 'memory', backend: new MemoryVaultBackend(seed) })
+  hub.register({ name: 'memory', backend: new MemoryVaultBackend(agentSeed(seed)) })
   const ctx = new Context()
   const service = new CredentialService(ctx, hub)
   await service.use('memory')
@@ -97,7 +102,7 @@ describe('the domain registers the tool itself', () => {
   it('registers one credential tool when a tool registry is present', async () => {
     const registered: RegisteredTool[] = []
     const hub = new VaultHub()
-    hub.register({ name: 'memory', backend: new MemoryVaultBackend({ GITHUB_PAT: 'ghp' }) })
+    hub.register({ name: 'memory', backend: new MemoryVaultBackend(agentSeed({ GITHUB_PAT: 'ghp' })) })
     const ctx = new Context()
     ctx.provide('tools', {
       register: (definition: unknown) => { registered.push(definition as RegisteredTool) },

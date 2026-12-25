@@ -7,10 +7,15 @@ import { MemoryVaultBackend } from './memory.ts'
 
 const REF = credentialRef('DEEPSEEK_API_KEY')
 
+/** Seed names are what a consumer uses; the medium holds them namespaced. */
+function agentSeed(seed: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(seed).map(([k, v]) => [`agent:${k}`, v]))
+}
+
 /** Boot a ctx whose credential domain names the in-memory backend. */
 async function boot(seed: Record<string, string> = {}): Promise<Context> {
   const hub = new VaultHub()
-  hub.register({ name: 'memory', backend: new MemoryVaultBackend(seed) })
+  hub.register({ name: 'memory', backend: new MemoryVaultBackend(agentSeed(seed)) })
   const ctx = new Context()
   await ctx.plugin(CredentialService, hub)
   await ctx.credentials.use('memory')
