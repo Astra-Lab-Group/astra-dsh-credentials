@@ -1,92 +1,53 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { CredentialProvider } from '../src/index.ts'
-import type {
-  CredentialInfo,
-  CredentialKey,
-  CredentialRecord,
-  CredentialRecordEntry,
-  CredentialRecordInfo,
-  CredentialRef,
-  ResolvedCredential,
-} from '../src/index.ts'
+import type { ResolvedSecret, VaultBackend, VaultCapabilities, VaultDescription } from '@astra-lab-group/astra-dsh-vault'
 
 /**
- * In-memory credentials provider for interface and consumer tests: one
- * always-writable `memory` source seeded from plugin config.
+ * In-memory vault backend for interface and consumer tests: one
+ * always-writable `memory` medium seeded from the constructor map.
  */
-export class MemoryCredentials extends CredentialProvider {
-  private readonly store = new Map<string, string>()
-  private readonly records = new Map<CredentialKey, CredentialRecord>()
-
-  constructor(ctx: Context, seed: Record<string, string> = {}) {
-    super(ctx)
-    for (const [key, value] of Object.entries(seed)) this.store.set(key, value)
+export class MemoryVaultBackend implements VaultBackend {
+  readonly id = 'memory'
+  readonly capabilities: VaultCapabilities = {
+    operations: ['read', 'write', 'list'],
+    attributes: true,
+    usernamePassword: true,
+    attachments: false,
+    totp: false,
+    passkey: false,
+    bulkList: true,
   }
 
-  override resolve(ref: CredentialRef): Promise<ResolvedCredential | undefined> {
-    const value = this.store.get(ref)
-    return Promise.resolve(value === undefined || value.length === 0
-      ? undefined
-      : { value, source: 'memory' })
+  private readonly store: Map<string, string>
+
+  constructor(seed: Record<string, string> = {}) {
+    this.store = new Map(Object.entries(seed))
   }
 
-  override describe(ref: CredentialRef): Promise<CredentialInfo> {
-    const value = this.store.get(ref)
-    const configured = value !== undefined && value.length > 0
-    return Promise.resolve({
-      configured,
-      ...configured ? { source: 'memory' } : {},
-      writable: true,
-    })
+  async init(): Promise<void> {}
+
+  async resolve(name: string): Promise<ResolvedSecret | undefined> {
+    const value = this.store.get(name)
+    return value === undefined || value === '' ? undefined : { value, source: 'memory' }
   }
 
-  override set(ref: CredentialRef, value: string): Promise<void> {
-    if (value.length === 0) {
-      return Promise.reject(new Error('memory credentials: an empty value cannot be stored; use unset'))
-    }
-    this.store.set(ref, value)
-    this.ctx.emit('credentials/reference-updated', ref)
-    return Promise.resolve()
+  async describe(name: string): Promise<VaultDescription> {
+    const value = this.store.get(name)
+    const present = value !== undefined && value !== ''
+    return present
+      ? { configured: true, source: 'memory', writable: true }
+      : { configured: false, writable: true }
   }
 
-  override unset(ref: CredentialRef): Promise<void> {
-    if (this.store.delete(ref)) {
-      this.ctx.emit('credentials/reference-updated', ref)
-    }
-    return Promise.resolve()
+  async set(name: string, value: string): Promise<void> {
+    this.store.set(name, value)
   }
 
-  override readRecord(key: CredentialKey): Promise<CredentialRecord | undefined> {
-    return Promise.resolve(this.records.get(key))
+  async unset(name: string): Promise<void> {
+    this.store.delete(name)
   }
 
-  override describeRecord(key: CredentialKey): Promise<CredentialRecordInfo> {
-    const stored = this.records.get(key)
-    return Promise.resolve(stored === undefined
-      ? { configured: false, writable: true }
-      : { configured: true, kind: stored.kind, writable: true })
+  async list(): Promise<readonly string[]> {
+    return [...this.store.keys()]
   }
 
-  override listRecords(): Promise<readonly CredentialRecordEntry[]> {
-    return Promise.resolve([...this.records].map(([key, record]) => ({ key, kind: record.kind })))
-  }
-
-  override async modifyRecord(
-    key: CredentialKey,
-    mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>,
-  ): Promise<CredentialRecord | undefined> {
-    const current = this.records.get(key)
-    const next = await mutate(current)
-    if (next === undefined) return current
-    this.records.set(key, next)
-    this.ctx.emit('credentials/record-updated', key)
-    return next
-  }
-
-  override deleteRecord(key: CredentialKey): Promise<void> {
-    if (this.records.delete(key)) {
-      this.ctx.emit('credentials/record-updated', key)
-    }
-    return Promise.resolve()
-  }
+  async close(): Promise<void> {}
 }
