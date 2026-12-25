@@ -13,26 +13,22 @@ pairs:
     zh: 使用本包
   - en: Understand the implementation
     zh: 理解实现
-  - en: Further Exploration
-    zh: 进一步探索
   - en: Model Experience
     zh: 模型体验
   - en: Known Limitations and Deferred Work
     zh: 已知限制与延期工作
 en:
-  Summary: bb9236bb13e6ce42
-  Table of Contents: f915f80b5577f77a
-  Use this package: 4f012637fd2b3a78
-  Understand the implementation: cb8063f9269bf6e5
-  Further Exploration: 2f0a7facf33cb0f2
-  Model Experience: 57dc67a73e6a9206
-  Known Limitations and Deferred Work: 555b2c7cbdee884b
+  Summary: 8e77218237262aaf
+  Table of Contents: fb1422c6d0295d61
+  Use this package: 29ac4f56fb40d9eb
+  Understand the implementation: 3beb866e8dee4989
+  Model Experience: 26372e0be0edf2d2
+  Known Limitations and Deferred Work: 8e584deb435229e3
 
 zh:
-  概述: 67498b7d4ca66c99
-  目录: 86f4051c16e0396b
-  使用本包: 44888be8a71c091b
-  理解实现: e2a124cb13d2a779
-  进一步探索: 64c37935476164ff
-  模型体验: 9777a2662690eee3
-  已知限制与延期工作: b5aea1fdc4ef29bd
+  概述: 75f81b021208e233
+  目录: 159753b93d136192
+  使用本包: 3ecdfc26787efab6
+  理解实现: faf60456013c6d85
+  模型体验: 7d6f7ddde683ae0c
+  已知限制与延期工作: ae2aaa60f267f6c6

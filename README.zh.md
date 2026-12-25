@@ -1,5 +1,5 @@
 ---
-description: "面向用户与维护者的凭据 seam：在不把机密值写进配置的前提下解析、描述或存储凭据——引用值与持久化记录。"
+description: "智能体凭据域：配置里的引用解析为值，智能体通过 credential 工具按名索取。"
 kind: "package-reference"
 ---
 
@@ -9,13 +9,16 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-credentials` 通过让 settings 与 `cordis.yml` 引用 `DEEPSEEK_API_KEY` 等密钥名称，使机密值留在配置之外。它还存储持久化的按插件组织的凭据记录，包括授权 grant 与提供方环境值。轮换后的已存储密钥会作用于下一次请求，无需重启或修改配置。配置界面可以报告密钥或记录是否已设置、来自哪里及能否写入，而不会暴露值。空密钥值视为不存在，而空记录仍表示一项有意存储的凭据。
+`dsh-credentials` 是**智能体**凭据域。它保存智能体访问系统时所需的凭据——网站账号、签名密钥、机器身份——并提供 `credential` 工具，这是智能体按名索取凭据的方式。
+
+harness 自己的凭据不在这里。OAuth grant、上游 API 密钥、后端的主密码属于 `@astra-lab-group/astra-dsh-keyring`，没有任何代表模型运行的组件会读取它们。这条界线按**谁读**来划：一个能读到 harness grant 的模型就能把它当成自己的用。
+
+它是 `@astra-lab-group/astra-dsh-vault` 之上的一个**域**，与 keyring 同构。配置在 hub 上注册后端；本域命名自己要用的那个，因此部署更换介质而消费方毫无察觉。
 
 ## 目录
 
 - [使用本包](#use-this-package)
 - [理解实现](#understand-the-implementation)
-- [进一步探索](#further-exploration)
 - [模型体验](#model-experience)
 - [已知限制与延期工作](#known-limitations-and-deferred-work)
 - [开发备注](#dev-note)
@@ -25,76 +28,55 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-本包是产品中负责存储与查询机密值的部分：密钥只存一次、处处按名引用，并可在任意时刻读取、检查或移除。它还保存持久化的凭据记录，让插件可以为自身 id 存储、更新或移除它持有的凭据。产品的默认组合已包含凭据存储；自定义组合只需加载本地存储包并给出文件路径。
+凭据以**引用**寻址：一个 POSIX 标识符形状的名称，例如 `GITHUB_PAT`。配置携带引用；值留在存储里。
 
 ### 何时使用
 
-只要配置需要与机密值绝缘，就使用凭据存储：需要同步、共享或渲染进配置界面的设置文件，或希望在不改配置的情况下轮换密钥的团队。当插件必须保存没有单一环境变量的凭据——登录流程产生的授权 grant，或提供方环境值——并希望配置界面能列出用户获得了哪些授权时，请使用记录。配置界面能显示某个密钥或记录是否已设置、来自哪里、能否修改——但绝不显示值本身。如果只需要一个固定的环境变量，直接读该变量即可，无需存储。
+只要智能体需要凭据去访问某个系统，而描述「有哪些系统」的配置必须与机密值绝缘，就使用它。
 
 ### 加入你的组合
 
-加载本地存储包并给出文档路径：
-
-```yaml
-- name: 'astra-dsh-credentials-local'
-  config:
-    path: /absolute/path/to/.credentials.yaml
-```
-
-本地存储 README 拥有完整配置面；生成的配置目录是穷尽式字段清单。
-
-### 存储、检查与移除密钥
+在 hub 上注册一个 vault 后端，然后命名本域要用的那个：
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import { credentialRef } from 'astra-dsh-credentials'
+const hub = new VaultHub()
+hub.register({ name: 'local', backend: new LocalVaultBackend({ path }) })
 
-declare const ctx: Context
-
-const ref = credentialRef('DEEPSEEK_API_KEY')          // POSIX shell identifier, branded
-const hit = await ctx.credentials.resolve(ref)         // { value, source } | undefined
-const info = await ctx.credentials.describe(ref)       // { configured, source?, writable, masked? } — never the value
-await ctx.credentials.set(ref, 'sk-…')                 // the stored value outranks environment fallbacks
-await ctx.credentials.unset(ref)                       // no-op when absent; an environment fallback then applies again
+const credentials = new CredentialService(ctx, hub)
+await credentials.use('local')
 ```
 
-用 `set` 存储密钥、用 `unset` 移除、用 `describe` 检查状态、在操作需要时用 `resolve` 读取当前值。`describe` 报告密钥是否已设置、来自哪里、能否写入——它绝不返回值。提供方可通过可选的 `masked` 字段报告已保存值的脱敏预览；完整值留在 Host。
+本域需要 `read`；不能读的后端会在加载时失败并以双方具名。无法解锁的后端会被记录并留作未配置——配置了没有存储的 harness 仍然能启动。
 
-### 存储、更新与移除记录
+### 索取凭据
 
-插件按 `<scope>/<id>` 寻址每条记录——自身注册名加一个自选 id，例如提供方路由键——并读取、修改或移除它所持有的内容：
+智能体通过 `credential` 工具索取，只要挂载了工具注册表，本域就会自行注册它：
+
+```text
+credential({ name: "GITHUB_PAT" })
+```
+
+工具回答值，或回答 `No credential is configured for GITHUB_PAT.`。未知名称是一个答案，不是错误。这里没有搜索：一个提供秘密搜索的工具会引诱模型读取它本不该看到的值。
+
+### 在代码中解析
 
 ```ts
-import type { Context } from '@deepseek-ai/cordis'
-import { credentialKey } from 'astra-dsh-credentials'
+import { credentialRef } from '@astra-lab-group/astra-dsh-credentials'
 
-declare const ctx: Context
-
-const key = credentialKey('llm-pi-ai', 'openai-codex')   // <owner>/<id>, branded
-const hit = await ctx.credentials.readRecord(key)        // CredentialRecord | undefined
-await ctx.credentials.describeRecord(key)                // { configured, kind?, writable } — never the value
-await ctx.credentials.listRecords()                      // [{ key, kind }] — never values
-await ctx.credentials.modifyRecord(key, async () => ({ kind: 'grant', payload: { token: '…' } }))
-await ctx.credentials.deleteRecord(key)                  // no-op when absent
+const ref = credentialRef('GITHUB_PAT')             // POSIX shell 标识符，已打品牌
+const hit = await ctx.credentials.resolve(ref)      // { value, source } | undefined
+const info = await ctx.credentials.describe(ref)    // { configured, source?, writable, masked? } — 绝不含值
+await ctx.credentials.set(ref, 'ghp-…')
+await ctx.credentials.unset(ref)                    // 不存在时为无操作
 ```
 
-`modifyRecord` 是唯一写路径：它让你的变更函数看到写入取得独占那一刻的记录，返回 `undefined` 则保持原状。记录没有空值规则——一条既无 key 也无环境值的记录，陈述的是其拥有者确认了 ambient 认证——配置界面还可以枚举每条记录，显示你获得了哪些授权，并找出已卸载插件留下的记录。
-
-### 在配置中使用密钥
-
-settings 分节或 `cordis.yml` 条目按名引用密钥，而不是包含密钥本身——例如 LLM（大语言模型）适配器接受 `apiKeyEnv`：
-
-```yaml
-apiKeyEnv: DEEPSEEK_API_KEY
-```
-
-需要该密钥的请求使用它当前存储的值，因此轮换密钥会作用于紧随其后的下一次请求——无需重启，无需改配置。
+解析按调用进行：跨操作不缓存，因此轮换后的值在下一次操作就生效，无需重启。
 
 ### 可能出错的地方
 
-- **存储的密钥优先于启动环境**——存在存储值时，`DEEPSEEK_API_KEY=… dsh`（或 CI 机密、容器 `-e`）不会生效；要使用导出的密钥，请 `unset` 存储的密钥。
-- **空值无法存储**——存储空字符串会被拒绝；请改为移除密钥。
-- **密钥值绝不会出现在配置界面或诊断信息中**——界面只显示密钥是否已设置、来自哪里、能否修改；值本身留在存储中。
+- **空值等于不存在** — `resolve` 会跳过它，`describe` 报告未配置。存储空字符串会被拒绝；改用移除引用。
+- **无法解锁的后端不是崩溃** — 本域记录日志并回答 `undefined`，harness 仍能启动。
+- **值绝不出现在配置界面** — `describe` 只回答存在性、来源与可写性。
 
 -----
 
@@ -102,89 +84,57 @@ apiKeyEnv: DEEPSEEK_API_KEY
 ## 理解实现
 
 <details>
-<summary>实现细节——点击展开</summary>
-
-本节解释本包背后的设计决策，并指出实现它们的代码位置；可观察行为已在[使用本包](#use-this-package)中完整说明。
+<summary>实现内幕 — 点击展开</summary>
 
 ### 设计理念
 
-一条准则，四个推论：
-
-- **配置只携带引用，绝不携带机密。** settings 分节或 `cordis.yml` 条目点名一个凭据；引用背后的值存放在提供方处。设置文档可以放心同步、放心渲染，`describe()` 无需持有值就能回答，轮换机密不触碰任何配置文件。
-- **消费方按操作解析。** 解析是一次按调用读取，无跨操作缓存；这次读取正是热更新机制。
-- **空的存储值等于不存在。** `resolve` 跳过它，`describe` 报告未配置——空白永远不会伪装成已配置的机密。
-- **记录是持久化的，存在即事实。** 记录按 `<scope>/<id>` 存储并跨重启保留；空值规则不适用，因此一条既无 key 也无环境值的 `api-key` 记录是有意陈述，而不是空白。
-- **监听器失败受到隔离。** `notifyUpdated` 扇出 `credentials/reference-updated`，保证每个监听器都会运行；同步抛出与异步拒绝都会被记录，不改变已提交操作的结果。
+- **界线按谁读来划。** keyring 只服务 harness；本域服务智能体。一个能读到 harness 值的面向模型组件，正是这条界线要防止的。
+- **域命名后端；hub 持有它。** 消费方始终不知道哪个介质持有该值。
+- **解析按调用进行。** 这次读取就是热更新机制。
+- **已存储的空值等于不存在。** 空白永远不能冒充已配置的秘密。
+- **工具与域同处。** 一个没有让智能体索取方式的凭据缝，就是一个没人读的存储。
 
 ### credentials/reference-updated 事件
 
-`credentials/reference-updated (ref)` 在提供方管理的来源发生已提交变更后触发——`set`、`unset` 或在存储中观察到的外部编辑。进程环境变量的变化不可观测，永不触发。消费方不需要该事件（它们按操作重新解析）；它服务于配置界面刷新「已配置」徽标。
+`credentials/reference-updated (ref)` 在提交变更之后触发——一次 `set` 或一次 `unset`。监听器失败会被包容并记录，不改变已提交操作的结果。消费方不需要该事件（它们按操作重新解析）；它是给配置界面刷新「已配置」徽标用的。
 
-`credentials/record-updated (key)` 在存储记录发生已提交变更后触发——一次确实写入的 `modifyRecord`、一次确实移除的 `deleteRecord`，或在存储中观察到的外部编辑。它保持独立事件，因为两个键文法互斥：一个监听器若在同一事件上同时收到两个空间，将无法分辨主体属于哪一边。
+### 源文件地图
 
-### 记录写入与读取路径
-
-`modifyRecord` 是唯一写路径，因为正确的写入依赖当前值：刷新 token 是「读—决定—替换」，变更函数看到的是写入取得独占那一刻的记录——返回 `undefined` 则保持原状。独占在支持它的底层存储上跨进程成立，这正是防止两个进程同时轮换一个 refresh token、丢掉先写那一个的机制。读取与引用一侧对称，但绝不分层：没有任何东西能遮蔽记录，`grant` 的 payload 会原样返回给其拥有者，因为只有拥有它的插件能解释它。
-
-### 源码地图
-
-| 文件 | 职责 |
+| 文件 | 角色 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Service Definition：`credentialRef`/`credentialKey` 品牌、`ResolvedCredential`/`CredentialRecordInfo`、覆盖两个键空间的抽象提供方、带失败隔离的扇出 |
-| [`src/types.ts`](src/types.ts) | 客户端安全类型面：`CredentialRef` 与 `CredentialKey` 品牌、存储记录联合类型、`CredentialInfo` 引用视图、`credentials/reference-updated` 与 `credentials/record-updated` 事件声明 |
-
-### 客户端安全类型
-
-`./types` 子路径出口把事件声明与其点名的 `CredentialRef`、`CredentialKey` 品牌、存储记录联合类型，以及配置界面读取的 `CredentialInfo` 引用视图放在一起，包根继续 re-export 它们。于是 Host 编译面之外的消费方读到的正是 Host 发射的那一份签名，而不必再写一遍。
+| [`src/index.ts`](src/index.ts) | `CredentialService` 域：引用品牌、`resolve`/`describe`/`set`/`unset`、包容式扇出 |
+| [`src/tool.ts`](src/tool.ts) | 面向模型的 `credential` 工具，由本域注册 |
+| [`src/types.ts`](src/types.ts) | 客户端安全类型面：`CredentialRef` 品牌、`CredentialInfo`、事件声明 |
 
 ### 生命周期
 
-服务是提供方注册的 Cordis `Service`：释放挂载 fiber 会移除 `ctx.credentials`。
+该服务是 Cordis `Service`：销毁挂载的 fiber 会移除 `ctx.credentials` 及其注册的工具。
 
 </details>
-
------
-
-<a id="further-exploration"></a>
-## 进一步探索
-
-当包级约定不够用时阅读以下页面。它们从共享子系统词汇逐步进入随附存储与能力架构。
-
-- 凭据子系统参考——`CredentialRef`/`CredentialKey`、按操作解析、对 UI 安全的信息、提供方层与生成的 Cordis 接口面。
-- 本地凭据存储——默认本机存储：密钥与记录存放在哪里、环境层如何排序。
-- 能力 seam——本包遵循的 Service Definition / Service Provider / Consumer 拆分。
 
 -----
 
 <a id="model-experience"></a>
 ## 模型体验
 
-经由消费方适配器间接生效：适配器解析每个凭据引用，并拥有值所授权的全部模型可见用途。
+`credential` 工具。模型按名索取凭据并得到它的值，或得到「未配置」。没有列举，也没有搜索。
 
 #### KV Cache 影响
 
-无直接失效；解析出的值绝不进入请求前缀。
+工具描述是固定字符串，参数 schema 是静态的，因此前缀稳定。调用返回的值进入 transcript，不进入请求前缀。
 
 ## 已知限制与延期工作
 
-<a id="known-limitations-and-deferred-work"></a>
-
-
-这些限制说明本包何时不合适或需要特别注意。它们是当前包约束，不是任务积压。
-
-- **引用不提供枚举**——seam 只回答被问到的引用；配置界面从 settings schema 得知引用集合，对这一半做 `list()` 没有当前消费方。记录则可以枚举，因为没有可用于发现记录的 schema。
-- **引用限定为环境变量形状**——单一扁平的 POSIX 标识符命名空间，因为引用同时就是它借以解析的环境变量名。记录使用更丰富的 `<owner>/<id>` 寻址。
-- **进程环境变化不可见**——无法为启动 shell 中改变的变量发出通知；界面只能在自身导航时重新读取 `describe()`。
-- **记录的拥有者就是它的 scope，而没有任何环节核验该 scope 是否已挂载**——seam 存下被交予的内容，并报告它存了什么；识别遗留记录需要调用方将 `listRecords()` 的结果与拥有该 scope 的注册表关联起来，seam 自身没有可供核对的注册表。
+- **引用没有枚举** — 本缝回答它被告知的引用；配置界面从 settings schema 得知有哪些引用。
+- **引用是环境变量形状** — 单一扁平的 POSIX 标识符命名空间，因为引用同时就是它解析所用的环境名。
+- **不能按描述搜索** — 按它解锁什么来查找凭据属于知道目录的表面；本工具刻意不提供。
 
 <a id="dev-note"></a>
 ### 开发备注
 
 <details>
-<summary>维护者的工作上下文——点击展开</summary>
+<summary>维护者的工作上下文 — 点击展开</summary>
 
-本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为与限制以上文和包代码为准。
-
-该 seam 的接口为 keyring、辅助命令与 KMS 后端提供方预留了扩展空间；远端设置提供方永远不必携带机密。目前没有任何一种随附，也没有当前消费方需要它们。
+该缝的形状为其他后端（KeePassXC、KMS）留了空间；除 vault hub 内置文件后端所提供的之外，这里不发布任何后端。远程 settings 提供方永远不需要携带秘密。
 
 </details>

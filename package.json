@@ -1,12 +1,12 @@
 {
   "name": "astra-dsh-credentials",
-  "description": "Abstract credential seam (ctx.credentials): settings carry references to secrets, providers own the values",
+  "description": "The agent credential domain (ctx.credentials): a reference in configuration resolves to a value, and an agent asks for one by name through the credential tool",
   "upstream": {
     "package": "@deepseek-ai/dsh-credentials",
     "synced": "0.2.2-rc.3",
     "compat": ">=0.2.2-rc.3 <=0.2.2-rc.5"
   },
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -52,8 +52,8 @@
     "@deepseek-ai/cordis": "^4.1.0"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
-    "@astra-lab-group/astra-dsh-vault": "0.1.0-alpha.1"
+    "@astra-lab-group/astra-dsh-vault": "0.1.0-alpha.2",
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",

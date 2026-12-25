@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { credentialRef, isCredentialKeySegment } from '../src/index.ts'
+import { VaultHub } from '@astra-lab-group/astra-dsh-vault'
+import { CredentialService, credentialRef, isCredentialRefName } from '../src/index.ts'
 import type { CredentialRef } from '../src/index.ts'
-import { MemoryCredentials } from './memory.ts'
+import { MemoryVaultBackend } from './memory.ts'
 
 const REF = credentialRef('DEEPSEEK_API_KEY')
 
+/** Boot a ctx whose credential domain names the in-memory backend. */
 async function boot(seed: Record<string, string> = {}): Promise<Context> {
+  const hub = new VaultHub()
+  hub.register({ name: 'memory', backend: new MemoryVaultBackend(seed) })
   const ctx = new Context()
-  await ctx.plugin(MemoryCredentials, seed)
+  await ctx.plugin(CredentialService, hub)
+  await ctx.credentials.use('memory')
   return ctx
 }
 
@@ -22,24 +27,12 @@ describe('credentialRef', () => {
   it('rejects every other shape', () => {
     for (const invalid of ['', '9LEADING', 'WITH-DASH', 'WITH SPACE', 'ns:key']) {
       expect(() => credentialRef(invalid)).toThrow(TypeError)
+      expect(isCredentialRefName(invalid)).toBe(false)
     }
   })
 })
 
-describe('isCredentialKeySegment', () => {
-  it('answers whether credentialKey would accept the segment', () => {
-    for (const valid of ['llm-pi-ai', 'openai-codex', 'a', 'z9']) {
-      expect(isCredentialKeySegment(valid)).toBe(true)
-    }
-    // The shapes an arbitrary settings dict key can take that a record id
-    // cannot: a consumer asks here instead of learning it from a throw.
-    for (const invalid of ['', 'My_Proxy', 'z.ai', 'UPPER', '9leading', 'a/b']) {
-      expect(isCredentialKeySegment(invalid)).toBe(false)
-    }
-  })
-})
-
-describe('the credentials seam through the memory provider', () => {
+describe('the credential domain through the memory backend', () => {
   it('mounts as ctx.credentials and resolves a seeded reference with its source', async () => {
     const ctx = await boot({ DEEPSEEK_API_KEY: 'sk-seeded' })
     expect(await ctx.credentials.resolve(REF)).toEqual({ value: 'sk-seeded', source: 'memory' })
@@ -74,9 +67,41 @@ describe('the credentials seam through the memory provider', () => {
     expect(events).toEqual([])
   })
 
-  it('removes the service with its fiber', async () => {
+  it('names the backend its configuration chose', async () => {
+    const ctx = await boot()
+    expect(ctx.credentials.activeBackend).toBe('memory')
+  })
+
+  it('fails at load, naming both sides, when the backend cannot read', async () => {
+    const hub = new VaultHub()
+    const backend = new MemoryVaultBackend()
+    hub.register({
+      name: 'blind',
+      backend: Object.assign(Object.create(Object.getPrototypeOf(backend)) as MemoryVaultBackend, backend, {
+        id: 'blind',
+        capabilities: { ...backend.capabilities, operations: [] },
+      }),
+    })
     const ctx = new Context()
-    const fiber = await ctx.plugin(MemoryCredentials)
+    await ctx.plugin(CredentialService, hub)
+    await expect(ctx.credentials.use('blind')).rejects.toThrow(/cannot read.*needs read/)
+  })
+
+  it('fails at load when the configuration names a backend nobody registered', async () => {
+    const hub = new VaultHub()
+    hub.register({ name: 'memory', backend: new MemoryVaultBackend() })
+    const ctx = new Context()
+    await ctx.plugin(CredentialService, hub)
+    await expect(ctx.credentials.use('keepassxc')).rejects.toThrow(
+      /no backend named "keepassxc" is registered.*registered: memory/,
+    )
+  })
+
+  it('removes the service with its fiber', async () => {
+    const hub = new VaultHub()
+    hub.register({ name: 'memory', backend: new MemoryVaultBackend() })
+    const ctx = new Context()
+    const fiber = await ctx.plugin(CredentialService, hub)
     expect(ctx.get('credentials')).toBeDefined()
     await fiber.dispose()
     expect(ctx.get('credentials')).toBeUndefined()
