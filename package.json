@@ -6,7 +6,7 @@
     "synced": "0.2.2-rc.3",
     "compat": ">=0.2.2-rc.3 <=0.2.2-rc.5"
   },
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -20,7 +20,11 @@
       "default": "./lib/types/types.js"
     },
     "./src/*": "./src/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./plugin": {
+      "types": "./lib/types/plugin.d.ts",
+      "default": "./lib/types/plugin.js"
+    }
   },
   "files": [
     "lib/index.js",
@@ -52,8 +56,9 @@
     "@deepseek-ai/cordis": "^4.1.0"
   },
   "dependencies": {
-    "@astra-lab-group/astra-dsh-vault": "0.1.0-alpha.2",
-    "@deepseek-ai/dsh-brand": "0.2.2-rc.3"
+    "@astra-lab-group/astra-dsh-vault": "0.1.0-alpha.4",
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "~3.19.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",

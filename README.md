@@ -18,6 +18,7 @@ It is one **domain** over `@astra-lab-group/astra-dsh-vault`, like the keyring. 
 ## Table of Contents
 
 - [Use this package](#use-this-package)
+- [Mounting it](#mounting-it)
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
@@ -77,6 +78,24 @@ Resolution is per call: nothing is cached across operations, so a rotated value 
 - **An empty value is absent** — `resolve` skips it and `describe` reports it unconfigured. Storing an empty string is refused; remove the reference instead.
 - **A backend that cannot be unlocked is not a crash** — the domain logs it and answers `undefined`, so the harness still starts.
 - **Values never appear in configuration UIs** — `describe` answers presence, source and writability only.
+
+-----
+
+<a id="mounting-it"></a>
+## Mounting it
+
+Mount the hub first (`@astra-lab-group/astra-dsh-vault/plugin`), then this domain's own row:
+
+```yaml
+- id: credentials
+  name: '@astra-lab-group/astra-dsh-credentials/plugin'
+  config:
+    backend: keepassxc
+```
+
+The row brings the `credential` tool with it: the domain registers it whenever a tool registry is mounted, so a deployment that gives a model tools also gives it a way to ask for a credential. Nothing registers the tool twice — one row, one domain, one tool.
+
+The backend must already be registered on the hub; naming one nobody registered fails at load with both sides named.
 
 -----
 

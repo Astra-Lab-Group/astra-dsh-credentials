@@ -18,6 +18,7 @@ harness 自己的凭据不在这里。OAuth grant、上游 API 密钥、后端�
 ## 目录
 
 - [使用本包](#use-this-package)
+- [挂载方式](#mounting-it)
 - [理解实现](#understand-the-implementation)
 - [模型体验](#model-experience)
 - [已知限制与延期工作](#known-limitations-and-deferred-work)
@@ -77,6 +78,24 @@ await ctx.credentials.unset(ref)                    // 不存在时为无操作
 - **空值等于不存在** — `resolve` 会跳过它，`describe` 报告未配置。存储空字符串会被拒绝；改用移除引用。
 - **无法解锁的后端不是崩溃** — 本域记录日志并回答 `undefined`，harness 仍能启动。
 - **值绝不出现在配置界面** — `describe` 只回答存在性、来源与可写性。
+
+-----
+
+<a id="mounting-it"></a>
+## 挂载方式
+
+先挂载 hub（`@astra-lab-group/astra-dsh-vault/plugin`），再挂本域自己的一行：
+
+```yaml
+- id: credentials
+  name: '@astra-lab-group/astra-dsh-credentials/plugin'
+  config:
+    backend: keepassxc
+```
+
+这一行同时带来 `credential` 工具：只要挂载了工具注册表，本域就会注册它，因此给模型工具部署的也给了它索取凭据的方式。不会有第二次注册——一行、一个域、一个工具。
+
+该后端必须已在 hub 上注册；命名一个没人注册的后端会在加载时失败并以双方具名。
 
 -----
 
