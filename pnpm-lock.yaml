@@ -9,11 +9,14 @@ importers:
   .:
     dependencies:
       '@astra-lab-group/astra-dsh-vault':
-        specifier: 0.1.0-alpha.2
-        version: 0.1.0-alpha.2(@deepseek-ai/cordis@4.2.1)
+        specifier: 0.1.0-alpha.4
+        version: 0.1.0-alpha.4(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-brand':
         specifier: 0.2.2-rc.3
         version: 0.2.2-rc.3(@deepseek-ai/cordis@4.2.1)
+      '@deepseek-ai/schemastery':
+        specifier: ~3.19.0
+        version: 3.19.0
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: ^4.1.0
@@ -34,8 +37,8 @@ packages:
     resolution: {integrity: sha512-zcdMP2LJoiUepzb/YSYc871wCENscdXUo9GNs7amGhu0FBmtzezzc2kl+BI5j3zWMjTzoJzQvYU9/wm3IGqFmg==}
     engines: {node: '>=22'}
 
-  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.2':
-    resolution: {integrity: sha512-rBLt4HU5JNig4LBAJatBrIHci2gEDfM6nyBO0xJAkepHkJ6skjd9O0ejLjVIABCA/8fQ821xq9ahNOrl/dMMIw==}
+  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.4':
+    resolution: {integrity: sha512-619j8AdbeQfsZhiDQ0IgPrnErav3ORrFq9A7+hYvSrXgBQ8RTk7BdLylLECuf1Jq5MUH/F+mCWfq9l1NVf7T7Q==}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.1.0
 
@@ -54,10 +57,16 @@ packages:
   '@deepseek-ai/cosmokit@1.10.1':
     resolution: {integrity: sha512-Bt+qKeTm3T+07KAgycJ4CovtSOBeb3XVxqDGa6tKj/UR7qaw2qFeXvGEzdfziQ2pBNSEO21myoREMI6Yy4XyxA==}
 
+  '@deepseek-ai/cosmokit@1.9.0':
+    resolution: {integrity: sha512-5O1S53mZiJyZYcvxxD0Qv1EY7qFPSxbGyD8CbVK6gw7W9FvcXZj2YIX1ZkOqyQQ3Xt2rFkZDHJv0+V3Zmmp8CA==}
+
   '@deepseek-ai/dsh-brand@0.2.2-rc.3':
     resolution: {integrity: sha512-vX7Ugoqs9GTO/1r/R7K3wZ6Vq1erJHLPvzEr78yxMigCitM0PA4kBZ8i/WOZrsNTLUOu/OiiBqr9HW3CQ4jEww==}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.1.0
+
+  '@deepseek-ai/schemastery@3.19.0':
+    resolution: {integrity: sha512-bDXoYQa7ghAhmdYD5VPlzKxEzJV/aKkz5l4V5h1u06z8GAPN1ROewSjvR9WiXhpa52E9fng8lpH5QdCRIQgnyQ==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -634,10 +643,11 @@ snapshots:
 
   '@astra-lab-group/astra-dsh-util-sexp@0.1.0-alpha.2': {}
 
-  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.2(@deepseek-ai/cordis@4.2.1)':
+  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.4(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@astra-lab-group/astra-dsh-util-sexp': 0.1.0-alpha.2
       '@deepseek-ai/cordis': 4.2.1
+      '@deepseek-ai/schemastery': 3.19.0
 
   '@deepseek-ai/cordis@4.2.1':
     dependencies:
@@ -646,9 +656,16 @@ snapshots:
 
   '@deepseek-ai/cosmokit@1.10.1': {}
 
+  '@deepseek-ai/cosmokit@1.9.0': {}
+
   '@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.1
+
+  '@deepseek-ai/schemastery@3.19.0':
+    dependencies:
+      '@deepseek-ai/cosmokit': 1.9.0
+      '@standard-schema/spec': 1.1.0
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

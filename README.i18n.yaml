@@ -11,6 +11,8 @@ pairs:
     zh: 目录
   - en: Use this package
     zh: 使用本包
+  - en: Mounting it
+    zh: 挂载方式
   - en: Understand the implementation
     zh: 理解实现
   - en: Model Experience
@@ -19,16 +21,18 @@ pairs:
     zh: 已知限制与延期工作
 en:
   Summary: 8e77218237262aaf
-  Table of Contents: fb1422c6d0295d61
-  Use this package: 29ac4f56fb40d9eb
+  Table of Contents: e922c46f1973af59
+  Use this package: b89fbd1e116009d4
+  Mounting it: f3fddb640f57525b
   Understand the implementation: 3beb866e8dee4989
   Model Experience: 26372e0be0edf2d2
   Known Limitations and Deferred Work: 8e584deb435229e3
 
 zh:
   概述: 75f81b021208e233
-  目录: 159753b93d136192
-  使用本包: 3ecdfc26787efab6
+  目录: a45d82ccf87ad820
+  使用本包: c76966d10ac5d395
+  挂载方式: f1d6e381764c7056
   理解实现: faf60456013c6d85
   模型体验: 7d6f7ddde683ae0c
   已知限制与延期工作: ae2aaa60f267f6c6
