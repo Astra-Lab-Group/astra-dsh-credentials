@@ -57,7 +57,7 @@ function config(backend: string): Config {
 
 describe('mounting the credential domain', () => {
   it('resolves through the backend the deployment registered', async () => {
-    const ctx = host({ keepassxc: new Stub({ GITHUB_PAT: 'ghp' }) })
+    const ctx = host({ keepassxc: new Stub({ 'agent:GITHUB_PAT': 'ghp' }) })
     await apply(ctx, config('keepassxc'))
     const ref = credentialRef('GITHUB_PAT')
     await expect(ctx.credentials.resolve(ref)).resolves.toEqual({ value: 'ghp', source: 'stub' })
@@ -84,7 +84,7 @@ describe('mounting the credential domain', () => {
 
   it('brings the credential tool with it', async () => {
     const registered: Array<{ name: string; execute(args: { name: string }): Promise<unknown> }> = []
-    const ctx = host({ store: new Stub({ GITHUB_PAT: 'ghp' }) })
+    const ctx = host({ store: new Stub({ 'agent:GITHUB_PAT': 'ghp' }) })
     ctx.provide('tools', {
       register: (definition: unknown) => { registered.push(definition as never); return () => {} },
     })

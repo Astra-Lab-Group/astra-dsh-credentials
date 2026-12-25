@@ -51,6 +51,24 @@ interface ToolRegistry {
   register(definition: unknown): unknown
 }
 
+/**
+ * The medium-level namespace this domain's entries live under.
+ *
+ * Two domains may name the same backend — a backend is a medium, and a
+ * deployment that keeps the harness's own secrets and an agent's credentials in
+ * one store is the ordinary case. This namespace is what keeps them apart
+ * there: `DEEPSEEK_API_KEY` is an agent credential to this domain and a harness
+ * key to the keyring, and neither may read the other's value. A colon cannot
+ * appear in a reference name, so a namespaced name can never be mistaken for a
+ * plain one.
+ */
+const AGENT_NAMESPACE = 'agent:'
+
+/** The medium-level name one reference is stored under. */
+function agentName(ref: string): string {
+  return `${AGENT_NAMESPACE}${ref}`
+}
+
 /** One resolved credential value and the source layer that supplied it. */
 export type ResolvedCredential = ResolvedSecret
 
@@ -200,7 +218,7 @@ export class CredentialService extends Service {
     const backend = this.backend
     if (backend === undefined) return undefined
     try {
-      return await backend.resolve(ref)
+      return await backend.resolve(agentName(ref))
     } catch (error) {
       // A failing backend is logged and read as unset: a locked store must not
       // take the harness down.
@@ -221,7 +239,7 @@ export class CredentialService extends Service {
     const backend = this.backend
     if (backend === undefined) return { configured: false, writable }
     try {
-      const described = await backend.describe(ref)
+      const described = await backend.describe(agentName(ref))
       return {
         configured: described.configured,
         ...(described.source === undefined ? {} : { source: described.source }),
@@ -246,7 +264,7 @@ export class CredentialService extends Service {
     if (backend?.set === undefined) {
       throw new Error(`credentials: backend "${this.backendName ?? 'none'}" cannot write`)
     }
-    await backend.set(ref, value)
+    await backend.set(agentName(ref), value)
     this.notifyUpdated(ref)
   }
 
@@ -263,13 +281,13 @@ export class CredentialService extends Service {
     }
     let present = false
     try {
-      present = (await backend.describe(ref)).configured
+      present = (await backend.describe(agentName(ref))).configured
     } catch {
       // A backend that cannot say still gets the removal; the notification is
       // the only thing we decline to claim.
       present = false
     }
-    await backend.unset(ref)
+    await backend.unset(agentName(ref))
     if (present) this.notifyUpdated(ref)
   }
 
