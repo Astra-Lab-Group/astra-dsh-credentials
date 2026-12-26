@@ -46,4 +46,3 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   await service.use(config.backend, config.options)
 }
 
-export default apply
