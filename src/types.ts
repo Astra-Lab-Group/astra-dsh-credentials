@@ -5,7 +5,7 @@
  * Host-only symbol, so a Client compilation face reads exactly the signature
  * the Host emits.
  *
- * @module astra-dsh-credentials/types
+ * @module @astra-lab-group/astra-dsh-credentials/types
  */
 
 import type { Branded } from '@deepseek-ai/dsh-brand'

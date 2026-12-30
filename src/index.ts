@@ -19,7 +19,7 @@
  * cached across operations, so a rotated value reaches the next operation
  * without a restart.
  *
- * @module astra-dsh-credentials
+ * @module @astra-lab-group/astra-dsh-credentials
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'

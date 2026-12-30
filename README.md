@@ -3,7 +3,7 @@ description: "The agent credential domain: a reference in configuration resolves
 kind: "package-reference"
 ---
 
-# astra-dsh-credentials
+# @astra-lab-group/astra-dsh-credentials
 
 English | [中文](README.zh.md)
 

@@ -3,7 +3,7 @@ description: "智能体凭据域：配置里的引用解析为值，智能体通
 kind: "package-reference"
 ---
 
-# astra-dsh-credentials
+# @astra-lab-group/astra-dsh-credentials
 
 [English](README.md) | 中文
 
