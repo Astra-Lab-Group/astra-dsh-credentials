@@ -6,7 +6,7 @@
  * context and does not construct one. It also brings the `credential` tool —
  * the domain registers it when a tool registry is present.
  *
- * @module astra-dsh-credentials/plugin
+ * @module @astra-lab-group/astra-dsh-credentials/plugin
  */
 
 import type { Context } from '@deepseek-ai/cordis'

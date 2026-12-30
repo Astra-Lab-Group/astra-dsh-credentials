@@ -15,7 +15,7 @@
  * Values are resolved per call. A rotated value reaches the next call without a
  * restart and without an edit to configuration.
  *
- * @module astra-dsh-credentials/tool
+ * @module @astra-lab-group/astra-dsh-credentials/tool
  */
 
 import { credentialRef, isCredentialRefName, type CredentialService } from './index.ts'
