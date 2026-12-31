@@ -18,7 +18,7 @@ async function boot(seed: Record<string, string> = {}): Promise<Context> {
   hub.register({ name: 'memory', backend: new MemoryVaultBackend(agentSeed(seed)) })
   const ctx = new Context()
   await ctx.plugin(CredentialService, hub)
-  await ctx.credentials.use('memory')
+  await ctx.agentCredentials.use('memory')
   return ctx
 }
 
@@ -38,43 +38,43 @@ describe('credentialRef', () => {
 })
 
 describe('the credential domain through the memory backend', () => {
-  it('mounts as ctx.credentials and resolves a seeded reference with its source', async () => {
+  it('mounts as ctx.agentCredentials and resolves a seeded reference with its source', async () => {
     const ctx = await boot({ DEEPSEEK_API_KEY: 'sk-seeded' })
-    expect(await ctx.credentials.resolve(REF)).toEqual({ value: 'sk-seeded', source: 'memory' })
-    expect(await ctx.credentials.describe(REF)).toEqual({ configured: true, source: 'memory', writable: true })
+    expect(await ctx.agentCredentials.resolve(REF)).toEqual({ value: 'sk-seeded', source: 'memory' })
+    expect(await ctx.agentCredentials.describe(REF)).toEqual({ configured: true, source: 'memory', writable: true })
   })
 
   it('treats an empty stored value as absent everywhere', async () => {
     const ctx = await boot({ DEEPSEEK_API_KEY: '' })
-    expect(await ctx.credentials.resolve(REF)).toBeUndefined()
-    expect(await ctx.credentials.describe(REF)).toEqual({ configured: false, writable: true })
+    expect(await ctx.agentCredentials.resolve(REF)).toBeUndefined()
+    expect(await ctx.agentCredentials.describe(REF)).toEqual({ configured: false, writable: true })
   })
 
   it('stores through set, removes through unset, and emits the committed change', async () => {
     const ctx = await boot()
     const events: CredentialRef[] = []
-    ctx.on('credentials/reference-updated', ref => void events.push(ref))
+    ctx.on('agentCredentials/reference-updated', ref => void events.push(ref))
 
-    await ctx.credentials.set(REF, 'sk-live')
-    expect(await ctx.credentials.resolve(REF)).toEqual({ value: 'sk-live', source: 'memory' })
-    await ctx.credentials.unset(REF)
-    expect(await ctx.credentials.resolve(REF)).toBeUndefined()
+    await ctx.agentCredentials.set(REF, 'sk-live')
+    expect(await ctx.agentCredentials.resolve(REF)).toEqual({ value: 'sk-live', source: 'memory' })
+    await ctx.agentCredentials.unset(REF)
+    expect(await ctx.agentCredentials.resolve(REF)).toBeUndefined()
     expect(events).toEqual([REF, REF])
   })
 
   it('rejects an empty set and keeps an absent unset silent', async () => {
     const ctx = await boot()
     const events: CredentialRef[] = []
-    ctx.on('credentials/reference-updated', ref => void events.push(ref))
+    ctx.on('agentCredentials/reference-updated', ref => void events.push(ref))
 
-    await expect(ctx.credentials.set(REF, '')).rejects.toThrow(/empty value/)
-    await ctx.credentials.unset(REF)
+    await expect(ctx.agentCredentials.set(REF, '')).rejects.toThrow(/empty value/)
+    await ctx.agentCredentials.unset(REF)
     expect(events).toEqual([])
   })
 
   it('names the backend its configuration chose', async () => {
     const ctx = await boot()
-    expect(ctx.credentials.activeBackend).toBe('memory')
+    expect(ctx.agentCredentials.activeBackend).toBe('memory')
   })
 
   it('fails at load, naming both sides, when the backend cannot read', async () => {
@@ -89,7 +89,7 @@ describe('the credential domain through the memory backend', () => {
     })
     const ctx = new Context()
     await ctx.plugin(CredentialService, hub)
-    await expect(ctx.credentials.use('blind')).rejects.toThrow(/cannot read.*needs read/)
+    await expect(ctx.agentCredentials.use('blind')).rejects.toThrow(/cannot read.*needs read/)
   })
 
   it('fails at load when the configuration names a backend nobody registered', async () => {
@@ -97,7 +97,7 @@ describe('the credential domain through the memory backend', () => {
     hub.register({ name: 'memory', backend: new MemoryVaultBackend() })
     const ctx = new Context()
     await ctx.plugin(CredentialService, hub)
-    await expect(ctx.credentials.use('keepassxc')).rejects.toThrow(
+    await expect(ctx.agentCredentials.use('keepassxc')).rejects.toThrow(
       /no backend named "keepassxc" is registered.*registered: memory/,
     )
   })
@@ -107,8 +107,8 @@ describe('the credential domain through the memory backend', () => {
     hub.register({ name: 'memory', backend: new MemoryVaultBackend() })
     const ctx = new Context()
     const fiber = await ctx.plugin(CredentialService, hub)
-    expect(ctx.get('credentials')).toBeDefined()
+    expect(ctx.get('agentCredentials')).toBeDefined()
     await fiber.dispose()
-    expect(ctx.get('credentials')).toBeUndefined()
+    expect(ctx.get('agentCredentials')).toBeUndefined()
   })
 })

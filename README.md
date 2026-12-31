@@ -65,10 +65,10 @@ The tool answers with the value, or with `No credential is configured for GITHUB
 import { credentialRef } from '@astra-lab-group/astra-dsh-credentials'
 
 const ref = credentialRef('GITHUB_PAT')             // POSIX shell identifier, branded
-const hit = await ctx.credentials.resolve(ref)      // { value, source } | undefined
-const info = await ctx.credentials.describe(ref)    // { configured, source?, writable, masked? } — never the value
-await ctx.credentials.set(ref, 'ghp-…')
-await ctx.credentials.unset(ref)                    // no-op when absent
+const hit = await ctx.agentCredentials.resolve(ref)      // { value, source } | undefined
+const info = await ctx.agentCredentials.describe(ref)    // { configured, source?, writable, masked? } — never the value
+await ctx.agentCredentials.set(ref, 'ghp-…')
+await ctx.agentCredentials.unset(ref)                    // no-op when absent
 ```
 
 Resolution is per call: nothing is cached across operations, so a rotated value reaches the next operation without a restart.
@@ -127,7 +127,7 @@ The backend must already be registered on the hub; naming one nobody registered 
 
 ### Lifecycle
 
-The service is a Cordis `Service`: disposing the mounting fiber removes `ctx.credentials` and the tool it registered.
+The service is a Cordis `Service`: disposing the mounting fiber removes `ctx.agentCredentials` and the tool it registered.
 
 </details>
 
