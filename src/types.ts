@@ -1,9 +1,15 @@
 /**
- * Client-safe type surface of the credential seam: the reference brand, the
- * reference view crossing the Remote wire, and the seam's Cordis event
- * declaration. Types only — no runtime code, and nothing here reaches a
- * Host-only symbol, so a Client compilation face reads exactly the signature
- * the Host emits.
+ * Client-safe type surface of the credential seam: the two key brands, the
+ * stored-record union, the reference view crossing the Remote wire, and the
+ * seam's Cordis event declarations. Types only — no runtime code, and nothing
+ * here reaches a Host-only symbol, so a Client compilation face reads exactly
+ * the signature the Host emits.
+ *
+ * The record half mirrors `@deepseek-ai/dsh-credentials/types` field for
+ * field: the same key grammar, the same record union, the same event. Upstream
+ * packages that call `ctx.credentials.modifyRecord` are typed against the
+ * upstream package and served at runtime by this seam, so the two shapes must
+ * agree.
  *
  * @module @astra-lab-group/astra-dsh-credentials/types
  */
@@ -12,6 +18,52 @@ import type { Branded } from '@deepseek-ai/dsh-brand'
 
 /** Nominal reference to one credential: a POSIX-style environment-variable name. */
 export type CredentialRef = Branded<'CredentialRef'>
+
+/**
+ * Nominal address of one stored credential record: `<scope>/<id>`, where
+ * `scope` is the registered name of the plugin that owns the record and `id`
+ * is that plugin's own addressing unit (an LLM adapter uses its provider route
+ * key).
+ *
+ * The scope is the owner rather than the domain because a record's payload is
+ * written in its owner's format: two plugins serving the same provider name
+ * would otherwise read each other's payload, and a record left behind by an
+ * uninstalled plugin could not be told apart from a live one. The `/` also
+ * keeps this grammar disjoint from {@link CredentialRef}, so the two key
+ * spaces can never collide.
+ */
+export type CredentialKey = Branded<'CredentialKey'>
+
+/**
+ * A credential the harness itself understands: an api key, provider
+ * environment values, or both. Either field may be absent — a record carrying
+ * neither states that the owner confirmed this route authenticates from its
+ * own ambient discovery, which is a different fact from having no record.
+ */
+export interface ApiKeyRecord {
+  /** Discriminant. */
+  readonly kind: 'api-key'
+  /** The non-empty secret value, when this credential is a key at all. */
+  readonly key?: string
+  /** Provider environment values such as `AWS_PROFILE`; names are POSIX identifiers. */
+  readonly env?: Readonly<Record<string, string>>
+}
+
+/**
+ * The product of one authorization grant, kept verbatim for its owner. The
+ * seam never reads, validates, or reshapes {@link payload}: it is written in
+ * the owning plugin's format and only that plugin can interpret it. The single
+ * constraint is that it survives a JSON round trip.
+ */
+export interface GrantRecord {
+  /** Discriminant. */
+  readonly kind: 'grant'
+  /** Owner-defined JSON value; opaque to the seam and to every other plugin. */
+  readonly payload: unknown
+}
+
+/** One durable credential record, tagged by what the seam may do with it. */
+export type CredentialRecord = ApiKeyRecord | GrantRecord
 
 /**
  * Configuration facts and an optional provider-masked preview for one
@@ -28,6 +80,29 @@ export interface CredentialInfo {
   masked?: string
 }
 
+/** Presence and writability facts for one record, safe for configuration UIs — never the value. */
+export interface CredentialRecordInfo {
+  /**
+   * Whether a record is stored. Unlike a reference, presence alone answers
+   * this: an {@link ApiKeyRecord} carrying neither a key nor environment
+   * values states that its owner confirmed ambient authentication, which is
+   * configured, not blank.
+   */
+  configured: boolean
+  /** Discriminant of the stored record; absent while none is stored. */
+  kind?: CredentialRecord['kind']
+  /** Whether `modifyRecord` would currently succeed. */
+  writable: boolean
+}
+
+/** One stored record's address and tag, for enumeration — never its value. */
+export interface CredentialRecordEntry {
+  /** The record's address. */
+  key: CredentialKey
+  /** Discriminant of the stored record. */
+  kind: CredentialRecord['kind']
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Events {
     /**
@@ -38,5 +113,15 @@ declare module '@deepseek-ai/cordis' {
      * @mode emit
      */
     'credentials/reference-updated'(ref: CredentialRef): void
+    /**
+     * Committed change to a stored credential record: a `modifyRecord` that
+     * wrote, a `deleteRecord` that removed, or an external edit observed in
+     * storage. Separate from `credentials/reference-updated` because the two
+     * key grammars are disjoint — a listener that received both on one event
+     * could not tell which space a subject belongs to.
+     * @param key - the record whose stored value changed.
+     * @mode emit
+     */
+    'credentials/record-updated'(key: CredentialKey): void
   }
 }

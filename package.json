@@ -17,13 +17,13 @@
     },
     "./types": {
       "types": "./lib/types/types.d.ts",
-      "default": "./lib/types/types.js"
+      "default": "./lib/types.js"
     },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./plugin": {
       "types": "./lib/types/plugin.d.ts",
-      "default": "./lib/types/plugin.js"
+      "default": "./lib/plugin.js"
     }
   },
   "files": [
