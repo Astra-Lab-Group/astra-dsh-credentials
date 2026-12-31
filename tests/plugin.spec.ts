@@ -60,8 +60,8 @@ describe('mounting the credential domain', () => {
     const ctx = host({ keepassxc: new Stub({ 'agent:GITHUB_PAT': 'ghp' }) })
     await apply(ctx, config('keepassxc'))
     const ref = credentialRef('GITHUB_PAT')
-    await expect(ctx.credentials.resolve(ref)).resolves.toEqual({ value: 'ghp', source: 'stub' })
-    expect(ctx.credentials.activeBackend).toBe('keepassxc')
+    await expect(ctx.agentCredentials.resolve(ref)).resolves.toEqual({ value: 'ghp', source: 'stub' })
+    expect(ctx.agentCredentials.activeBackend).toBe('keepassxc')
   })
 
   it('names both sides when the configured backend was never registered', async () => {

@@ -15,7 +15,7 @@ import type { VaultHub, VaultOptions } from '@astra-lab-group/astra-dsh-vault'
 import { CredentialService } from './index.ts'
 
 /** Stable Loader identity. */
-export const name = 'credentials'
+export const name = 'agentCredentials'
 
 /** The hub this domain reads; mounted by `astra-dsh-vault/plugin`. */
 export const inject = ['vault'] as const

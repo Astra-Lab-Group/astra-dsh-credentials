@@ -8,7 +8,7 @@
  *
  * The tool is part of the credential domain rather than a package beside it: a
  * credential seam that offered no way for an agent to ask would be a store
- * nothing reads. It reads `ctx.credentials` — the agent domain — and never the
+ * nothing reads. It reads `ctx.agentCredentials` — the agent domain — and never the
  * harness keyring, whose values no component running on behalf of a model may
  * read.
  *

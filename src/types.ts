@@ -37,6 +37,6 @@ declare module '@deepseek-ai/cordis' {
      * @param ref - the reference whose stored value changed.
      * @mode emit
      */
-    'credentials/reference-updated'(ref: CredentialRef): void
+    'agentCredentials/reference-updated'(ref: CredentialRef): void
   }
 }

@@ -65,10 +65,10 @@ credential({ name: "GITHUB_PAT" })
 import { credentialRef } from '@astra-lab-group/astra-dsh-credentials'
 
 const ref = credentialRef('GITHUB_PAT')             // POSIX shell 标识符，已打品牌
-const hit = await ctx.credentials.resolve(ref)      // { value, source } | undefined
-const info = await ctx.credentials.describe(ref)    // { configured, source?, writable, masked? } — 绝不含值
-await ctx.credentials.set(ref, 'ghp-…')
-await ctx.credentials.unset(ref)                    // 不存在时为无操作
+const hit = await ctx.agentCredentials.resolve(ref)      // { value, source } | undefined
+const info = await ctx.agentCredentials.describe(ref)    // { configured, source?, writable, masked? } — 绝不含值
+await ctx.agentCredentials.set(ref, 'ghp-…')
+await ctx.agentCredentials.unset(ref)                    // 不存在时为无操作
 ```
 
 解析按调用进行：跨操作不缓存，因此轮换后的值在下一次操作就生效，无需重启。
@@ -127,7 +127,7 @@ await ctx.credentials.unset(ref)                    // 不存在时为无操作
 
 ### 生命周期
 
-该服务是 Cordis `Service`：销毁挂载的 fiber 会移除 `ctx.credentials` 及其注册的工具。
+该服务是 Cordis `Service`：销毁挂载的 fiber 会移除 `ctx.agentCredentials` 及其注册的工具。
 
 </details>
 

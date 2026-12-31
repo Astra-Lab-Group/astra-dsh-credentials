@@ -1,5 +1,5 @@
 /**
- * The agent credential domain (`ctx.credentials`): the credentials an agent
+ * The agent credential domain (`ctx.agentCredentials`): the credentials an agent
  * looks up to reach a system — a website account, a signing key, a machine
  * identity.
  *
@@ -102,7 +102,7 @@ export function isCredentialRefName(value: string): boolean {
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    credentials: CredentialService
+    agentCredentials: CredentialService
   }
   interface Events {
     /**
@@ -112,12 +112,12 @@ declare module '@deepseek-ai/cordis' {
      * @param ref - the reference whose stored value changed.
      * @mode emit
      */
-    'credentials/reference-updated'(ref: CredentialRef): void
+    'agentCredentials/reference-updated'(ref: CredentialRef): void
   }
 }
 
 /**
- * The agent credential domain (`ctx.credentials`).
+ * The agent credential domain (`ctx.agentCredentials`).
  *
  * Resolution is per call: nothing is cached across operations, so a value
  * changed in the store reaches the next read. The domain needs `read`; a
@@ -130,7 +130,7 @@ export class CredentialService extends Service {
   private backendName?: string
 
   constructor(ctx: Context, private readonly hub?: VaultHub) {
-    super(ctx, 'credentials')
+    super(ctx, 'agentCredentials')
     // A credential seam that offered no way for an agent to ask would be a
     // store nothing reads. The tool is part of the domain, registered when a
     // tool registry is present: a host without one (a composition that never
@@ -158,12 +158,12 @@ export class CredentialService extends Service {
    */
   async use(name: string, options?: VaultOptions): Promise<void> {
     if (this.hub === undefined) {
-      throw new Error('credentials: no vault hub to look a backend up in')
+      throw new Error('agentCredentials: no vault hub to look a backend up in')
     }
     const registration = this.hub.lookupRegistration(name)
     if (registration === undefined) {
       throw new Error(
-        `credentials: no backend named "${name}" is registered `
+        `agentCredentials: no backend named "${name}" is registered `
         + `(registered: ${this.hub.list().join(', ') || 'none'})`,
       )
     }
@@ -185,7 +185,7 @@ export class CredentialService extends Service {
       await this.hub.open(name, options)
     } catch (error) {
       // A backend that cannot unlock means "unconfigured", never a crash.
-      this.ctx.logger.warn('credentials: backend %s did not initialise: %o', name, error)
+      this.ctx.logger.warn('agentCredentials: backend %s did not initialise: %o', name, error)
     }
   }
 
@@ -222,7 +222,7 @@ export class CredentialService extends Service {
     } catch (error) {
       // A failing backend is logged and read as unset: a locked store must not
       // take the harness down.
-      this.ctx.logger.warn('credentials: backend %s could not answer %o: %o', this.backendName, ref, error)
+      this.ctx.logger.warn('agentCredentials: backend %s could not answer %o: %o', this.backendName, ref, error)
       return undefined
     }
   }
@@ -247,7 +247,7 @@ export class CredentialService extends Service {
         ...(described.masked === undefined ? {} : { masked: described.masked }),
       }
     } catch (error) {
-      this.ctx.logger.warn('credentials: backend %s could not describe %o: %o', this.backendName, ref, error)
+      this.ctx.logger.warn('agentCredentials: backend %s could not describe %o: %o', this.backendName, ref, error)
       return { configured: false, writable }
     }
   }
@@ -258,11 +258,11 @@ export class CredentialService extends Service {
    * @param value - the non-empty secret value.
    */
   async set(ref: CredentialRef, value: string): Promise<void> {
-    if (!isCredentialRefName(ref)) throw new Error(`credentials: "${ref}" is not a credential reference`)
-    if (value === '') throw new Error('credentials: an empty value is not a stored credential; use unset')
+    if (!isCredentialRefName(ref)) throw new Error(`agentCredentials: "${ref}" is not a credential reference`)
+    if (value === '') throw new Error('agentCredentials: an empty value is not a stored credential; use unset')
     const backend = this.backend
     if (backend?.set === undefined) {
-      throw new Error(`credentials: backend "${this.backendName ?? 'none'}" cannot write`)
+      throw new Error(`agentCredentials: backend "${this.backendName ?? 'none'}" cannot write`)
     }
     await backend.set(agentName(ref), value)
     this.notifyUpdated(ref)
@@ -277,7 +277,7 @@ export class CredentialService extends Service {
     if (!isCredentialRefName(ref)) return
     const backend = this.backend
     if (backend?.unset === undefined) {
-      throw new Error(`credentials: backend "${this.backendName ?? 'none'}" cannot write`)
+      throw new Error(`agentCredentials: backend "${this.backendName ?? 'none'}" cannot write`)
     }
     let present = false
     try {
@@ -298,14 +298,14 @@ export class CredentialService extends Service {
     try {
       await backend.close()
     } catch (error) {
-      this.ctx.logger.warn('credentials: backend %s did not close cleanly: %o', this.backendName, error)
+      this.ctx.logger.warn('agentCredentials: backend %s did not close cleanly: %o', this.backendName, error)
     }
     this.backend = undefined
     this.backendName = undefined
   }
 
   /**
-   * Fan `credentials/reference-updated` out with contained listener failures:
+   * Fan `agentCredentials/reference-updated` out with contained listener failures:
    * every listener runs, and a sync throw or async rejection is logged without
    * changing the committed operation's outcome. Called only after the write
    * actually committed, so a broken observer can never make a durable change
@@ -313,7 +313,7 @@ export class CredentialService extends Service {
    * @param ref - the reference whose stored value changed.
    */
   protected notifyUpdated(ref: CredentialRef): void {
-    const args = ['credentials/reference-updated', ref]
+    const args = ['agentCredentials/reference-updated', ref]
     for (const listener of this.ctx.events.dispatch('emit', args) as Array<(...listenerArgs: unknown[]) => unknown>) {
       try {
         const returned = listener(ref)
@@ -330,7 +330,7 @@ export class CredentialService extends Service {
 
   /** Contained-listener diagnostic shared by the sync and async failure paths. */
   private warnListenerFailure(subject: string, error: unknown): void {
-    this.ctx.logger.warn('credentials: a credentials/reference-updated listener for "%s" failed', subject)
+    this.ctx.logger.warn('agentCredentials: a agentCredentials/reference-updated listener for "%s" failed', subject)
     this.ctx.logger.warn(error)
   }
 }
