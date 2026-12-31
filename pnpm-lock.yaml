@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@astra-lab-group/astra-dsh-vault':
-        specifier: 0.1.0-alpha.4
-        version: 0.1.0-alpha.4(@deepseek-ai/cordis@4.2.1)
+        specifier: 0.1.0-alpha.7
+        version: 0.1.0-alpha.7(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-brand':
         specifier: 0.2.2-rc.3
         version: 0.2.2-rc.3(@deepseek-ai/cordis@4.2.1)
@@ -37,8 +37,8 @@ packages:
     resolution: {integrity: sha512-zcdMP2LJoiUepzb/YSYc871wCENscdXUo9GNs7amGhu0FBmtzezzc2kl+BI5j3zWMjTzoJzQvYU9/wm3IGqFmg==}
     engines: {node: '>=22'}
 
-  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.4':
-    resolution: {integrity: sha512-619j8AdbeQfsZhiDQ0IgPrnErav3ORrFq9A7+hYvSrXgBQ8RTk7BdLylLECuf1Jq5MUH/F+mCWfq9l1NVf7T7Q==}
+  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.7':
+    resolution: {integrity: sha512-kyyIatPO0l2byD3HOSLH+xoNDpI3DjfRzTNS7oJq66pyX+RN+dKhZFU+lfrg2ljzcOrT9idUGKniM+Uu7ZAZJw==}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.1.0
 
@@ -643,7 +643,7 @@ snapshots:
 
   '@astra-lab-group/astra-dsh-util-sexp@0.1.0-alpha.2': {}
 
-  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.4(@deepseek-ai/cordis@4.2.1)':
+  '@astra-lab-group/astra-dsh-vault@0.1.0-alpha.7(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@astra-lab-group/astra-dsh-util-sexp': 0.1.0-alpha.2
       '@deepseek-ai/cordis': 4.2.1
