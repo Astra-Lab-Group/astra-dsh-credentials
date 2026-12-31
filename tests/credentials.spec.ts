@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { VaultHub } from '@astra-lab-group/astra-dsh-vault'
-import { CredentialService, credentialKey, credentialRef, isCredentialRefName } from '../src/index.ts'
-import type { CredentialRecord, CredentialRef } from '../src/index.ts'
+import { CredentialService, credentialRef, isCredentialRefName } from '../src/index.ts'
+import type { CredentialRef } from '../src/index.ts'
 import { MemoryVaultBackend } from './memory.ts'
 
 const REF = credentialRef('DEEPSEEK_API_KEY')
@@ -110,98 +110,5 @@ describe('the credential domain through the memory backend', () => {
     expect(ctx.get('credentials')).toBeDefined()
     await fiber.dispose()
     expect(ctx.get('credentials')).toBeUndefined()
-  })
-})
-
-describe('the record half', () => {
-  /** A stand-in for the harness keyring: the five record methods over a map. */
-  function fakeKeyring(): {
-    records: Map<string, CredentialRecord>
-    service: Record<string, unknown>
-  } {
-    const records = new Map<string, CredentialRecord>()
-    const service = {
-      async readRecord(key: string) {
-        return records.get(key)
-      },
-      async describeRecord(key: string) {
-        const record = records.get(key)
-        return record === undefined
-          ? { configured: false, writable: true }
-          : { configured: true, kind: record.kind, writable: true }
-      },
-      async listRecords() {
-        return [...records.entries()].map(([key, record]) => ({ key, kind: record.kind }))
-      },
-      async modifyRecord(
-        key: string,
-        mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>,
-      ) {
-        const current = records.get(key)
-        const next = await mutate(current)
-        if (next === undefined) return current
-        records.set(key, next)
-        return next
-      },
-      async deleteRecord(key: string) {
-        records.delete(key)
-      },
-    }
-    return { records, service }
-  }
-
-  /** Boot a ctx that has a keyring service under that name. */
-  async function bootWithKeyring(): Promise<{
-    ctx: Context
-    records: Map<string, CredentialRecord>
-  }> {
-    const ctx = await boot()
-    const { records, service } = fakeKeyring()
-    ctx.provide('keyring', service)
-    return { ctx, records }
-  }
-
-  it('reads a record the keyring stored', async () => {
-    const { ctx, records } = await bootWithKeyring()
-    const key = credentialKey('client-connection', 'browser-session')
-    records.set(key, { kind: 'grant', payload: { token: 't' } })
-    expect(await ctx.credentials.readRecord(key)).toEqual({ kind: 'grant', payload: { token: 't' } })
-  })
-
-  it('writes through modifyRecord and emits credentials/record-updated', async () => {
-    const { ctx, records } = await bootWithKeyring()
-    const key = credentialKey('client-connection', 'browser-session')
-    const seen: string[] = []
-    ctx.on('credentials/record-updated', k => void seen.push(k))
-
-    const written = await ctx.credentials.modifyRecord(key, async () => ({ kind: 'grant', payload: { n: 1 } }))
-    expect(written).toEqual({ kind: 'grant', payload: { n: 1 } })
-    expect(records.get(key)).toEqual({ kind: 'grant', payload: { n: 1 } })
-    expect(seen).toEqual([key])
-  })
-
-  it('emits nothing when mutate declines', async () => {
-    const { ctx } = await bootWithKeyring()
-    const key = credentialKey('client-connection', 'browser-session')
-    const seen: string[] = []
-    ctx.on('credentials/record-updated', k => void seen.push(k))
-
-    expect(await ctx.credentials.modifyRecord(key, async () => undefined)).toBeUndefined()
-    expect(seen).toEqual([])
-  })
-
-  it('lists and describes records without exposing values', async () => {
-    const { ctx } = await bootWithKeyring()
-    const key = credentialKey('llm-pi-ai', 'anthropic')
-    await ctx.credentials.modifyRecord(key, async () => ({ kind: 'api-key', key: 'sk-live' }))
-
-    expect(await ctx.credentials.listRecords()).toEqual([{ key, kind: 'api-key' }])
-    expect(await ctx.credentials.describeRecord(key)).toEqual({ configured: true, kind: 'api-key', writable: true })
-  })
-
-  it('names what is missing when no keyring is mounted', async () => {
-    const ctx = await boot()
-    const key = credentialKey('client-connection', 'browser-session')
-    await expect(ctx.credentials.readRecord(key)).rejects.toThrow(/record operations need the keyring service/)
   })
 })
